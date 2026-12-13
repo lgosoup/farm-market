@@ -1,0 +1,32 @@
+<div class="pagination-bar">
+    <div class="text-muted">
+        페이지 <strong>{{ pg.page }}</strong> / {{ pg.total_pages }} (총 {{ pg.total_count | comma }}건)
+    </div>
+
+    {% if pg.total_pages > 1 %}
+    <nav class="pagination" aria-label="페이지 이동">
+        <a
+            class="page-btn {% if not pg.has_prev %}disabled{% endif %}"
+            href="{{ page_url(pg.prev_page) if pg.has_prev else '#' }}"
+        >
+            이전
+        </a>
+
+        {% for p in pg.pages %}
+            <a
+                class="page-btn {% if p == pg.page %}active{% endif %}"
+                href="{{ page_url(p) }}"
+            >
+                {{ p }}
+            </a>
+        {% endfor %}
+
+        <a
+            class="page-btn {% if not pg.has_next %}disabled{% endif %}"
+            href="{{ page_url(pg.next_page) if pg.has_next else '#' }}"
+        >
+            다음
+        </a>
+    </nav>
+    {% endif %}
+</div>

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}{{ farm.farm_name }} - 농가 상세{% endblock %}
+
+{% block content %}
+{% set cert = FARM_CERT_STATUSES.get(farm.is_certified, {'label': '일반', 'badge': 'badge-muted'}) %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ farm.farm_name }}</h1>
+        <p class="page-subtitle">농가 번호 #{{ farm.farm_id }} · 등록일 {{ farm.created_at | dt }}</p>
+    </div>
+    <div class="header-actions">
+        <a class="btn" href="{{ url_for('farms_list') }}">목록으로</a>
+        <a class="btn btn-primary" href="{{ url_for('farms_edit', farm_id=farm.farm_id) }}">수정</a>
+        <a class="btn btn-outline-danger" href="{{ url_for('farms_delete', farm_id=farm.farm_id) }}">삭제</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">농가 기본 정보</h2>
+        <span class="badge {{ cert.badge }}">{{ cert.label }}</span>
+    </div>
+    <div class="detail-grid">
+        <div class="detail-item">
+            <span class="detail-label">대표자명</span>
+            <span class="detail-value">{{ farm.owner_name }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">연락처</span>
+            <span class="detail-value">{{ farm.phone }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">사업자/농업경영체 번호</span>
+            <span class="detail-value">{{ farm.business_no }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">소재 지역</span>
+            <span class="detail-value">{{ farm.region }}</span>
+        </div>
+        <div class="detail-item full">
+            <span class="detail-label">전체 주소</span>
+            <span class="detail-value">{{ farm.region }} {{ farm.address }}</span>
+        </div>
+    </div>
+    {% if farm.description %}
+    <div class="detail-description">{{ farm.description }}</div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">이 농가가 등록한 상품 ({{ products | length }}건)</h2>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('products_new', farm_id=farm.farm_id) }}">+ 이 농가에 상품 등록</a>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>번호</th>
+                    <th>상품명</th>
+                    <th>분류</th>
+                    <th>원산지</th>
+                    <th class="text-right">판매 단가</th>
+                    <th>단위</th>
+                    <th class="text-right">재고</th>
+                    <th>상태</th>
+                    <th>관리</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in products %}
+                {% set pst = PRODUCT_STATUSES.get(p.status, {'label': p.status, 'badge': 'badge-muted'}) %}
+                <tr class="clickable-row" data-href="{{ url_for('products_detail', product_id=p.product_id) }}">
+                    <td class="nowrap">#{{ p.product_id }}</td>
+                    <td><strong>{{ p.product_name }}</strong></td>
+                    <td class="nowrap">{{ p.category }}</td>
+                    <td class="nowrap">{{ p.origin }}</td>
+                    <td class="text-right nowrap">{{ p.price | won }}</td>
+                    <td class="nowrap">{{ p.unit }}</td>
+                    <td class="text-right nowrap">{{ p.stock_qty | comma }}개</td>
+                    <td><span class="badge {{ pst.badge }}">{{ pst.label }}</span></td>
+                    <td data-no-row-nav>
+                        <div class="row-actions">
+                            <a class="btn btn-sm" href="{{ url_for('products_edit', product_id=p.product_id) }}">수정</a>
+                            <a class="btn btn-sm btn-outline-danger" href="{{ url_for('products_delete', product_id=p.product_id) }}">삭제</a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="empty-state">등록된 상품이 없습니다.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+[2단계: TiDB Cloud에 데이터베이스 구축]
+수정한 sql/farm_market.sql을 TiDB Cloud에 실행해서 데이터베이스를 구축해줘.
+1. 접속 정보는 작업 폴더의 .env 파일(TIDB_HOST, TIDB_PORT, TIDB_USER, TIDB_PASSWORD, TIDB_DATABASE)에서 읽어. 비밀번호를 화면이나 파일에 출력하지 마.
+2. Python(PyMySQL)으로 TLS 접속해서 실행하는 스크립트 sql/run_sql.py를 만들어 실행해.
+3. 실행 후 확인하고 결과를 docs/02_DB구축_결과.md에 정리해줘.
+ - SHOW TABLES, 각 테이블 행 수
+ - 각 테이블 구조(SHOW CREATE TABLE 요약), PK·FK 목록
+ - 무결성 확인 테스트: (1) 가격 0인 상품 INSERT → CHECK 위반으로 거부되는지 (2) 없는 농가 번호로 상품 INSERT → FK 위반으로 거부되는지 (3) 주문이 있는 회원 DELETE → RESTRICT로 거부되는지. 테스트 후 데이터는 원래대로 둘 것
+ - 주요 조회 SQL 예시와 결과: 농가별 상품 수, 회원별 주문 내역(회원+상품+농가 3개 테이블 JOIN, 주문금액=수량×단가), 분류별 판매 금액 합계(GROUP BY)

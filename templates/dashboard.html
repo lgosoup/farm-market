@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}대시보드 - 농산물 직거래 관리{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">대시보드</h1>
+        <p class="page-subtitle">TiDB Cloud `farm_market` 실시간 현황 및 직거래 요약</p>
+    </div>
+    <div class="header-actions">
+        <a class="btn btn-primary" href="{{ url_for('orders_new') }}">+ 새 주문 등록</a>
+        <a class="btn" href="{{ url_for('products_new') }}">+ 상품 등록</a>
+        <a class="btn" href="{{ url_for('farms_new') }}">+ 농가 등록</a>
+        <a class="btn" href="{{ url_for('members_new') }}">+ 회원 등록</a>
+    </div>
+</div>
+
+<!-- 테이블별 건수 & 핵심 KPI -->
+<div class="stats-grid">
+    <a class="stat-card" href="{{ url_for('farms_list') }}" style="text-decoration: none;">
+        <span class="stat-label">등록 농가 (farms)</span>
+        <span class="stat-value">{{ summary.farm_count | comma }}건</span>
+        <span class="stat-sub">농가 관리 바로가기 →</span>
+    </a>
+    <a class="stat-card" href="{{ url_for('products_list') }}" style="text-decoration: none;">
+        <span class="stat-label">등록 상품 (products)</span>
+        <span class="stat-value">{{ summary.product_count | comma }}건</span>
+        <span class="stat-sub">판매중 {{ summary.on_sale_count | comma }}건</span>
+    </a>
+    <a class="stat-card" href="{{ url_for('members_list') }}" style="text-decoration: none;">
+        <span class="stat-label">가입 회원 (members)</span>
+        <span class="stat-value">{{ summary.member_count | comma }}건</span>
+        <span class="stat-sub">회원 관리 바로가기 →</span>
+    </a>
+    <a class="stat-card" href="{{ url_for('orders_list') }}" style="text-decoration: none;">
+        <span class="stat-label">전체 주문 (orders)</span>
+        <span class="stat-value">{{ summary.order_count | comma }}건</span>
+        <span class="stat-sub">주문 내역 바로가기 →</span>
+    </a>
+    <div class="stat-card highlight">
+        <span class="stat-label">누적 유효 매출 (취소 제외)</span>
+        <span class="stat-value">{{ summary.total_sales | won }}</span>
+        <span class="stat-sub">수량 × 주문단가 합계</span>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <div>
+        <!-- 분류별 판매 금액 -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">분류별 판매 금액 (취소 주문 제외)</h2>
+                <a class="btn btn-sm" href="{{ url_for('products_list') }}">상품 보기</a>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>상품 분류</th>
+                            <th class="text-right">상품 수</th>
+                            <th class="text-right">유효 주문</th>
+                            <th class="text-right">판매 수량</th>
+                            <th class="text-right">판매 금액</th>
+                            <th style="min-width: 140px;">비중</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in category_rows %}
+                        {% set pct = ((row.sales_amount / max_cat_sales) * 100) | round(1) if max_cat_sales > 0 else 0 %}
+                        <tr class="clickable-row" data-href="{{ url_for('products_list', category=row.category) }}">
+                            <td><strong>{{ row.category }}</strong></td>
+                            <td class="text-right">{{ row.product_cnt | comma }}종</td>
+                            <td class="text-right">{{ row.order_cnt | comma }}건</td>
+                            <td class="text-right">{{ row.total_qty | comma }}개</td>
+                            <td class="text-right"><strong>{{ row.sales_amount | won }}</strong></td>
+                            <td>
+                                <div class="cat-bar-track">
+                                    <div class="cat-bar-fill" style="width: {{ pct }}%;"></div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="empty-state">등록된 상품 데이터가 없습니다.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 최근 주문 내역 -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">최근 주문 내역</h2>
+                <a class="btn btn-sm" href="{{ url_for('orders_list') }}">전체 주문 보기</a>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>주문번호</th>
+                            <th>회원명</th>
+                            <th>상품명</th>
+                            <th>농가명</th>
+                            <th class="text-right">수량</th>
+                            <th class="text-right">주문금액</th>
+                            <th>상태</th>
+                            <th>주문일시</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for o in recent_orders %}
+                        {% set st = ORDER_STATUSES.get(o.order_status, {'label': o.order_status, 'badge': 'badge-muted'}) %}
+                        <tr class="clickable-row" data-href="{{ url_for('orders_detail', order_id=o.order_id) }}">
+                            <td class="nowrap">#{{ o.order_id }}</td>
+                            <td class="nowrap">{{ o.member_name }}</td>
+                            <td>{{ o.product_name }}</td>
+                            <td class="nowrap text-muted">{{ o.farm_name }}</td>
+                            <td class="text-right nowrap">{{ o.order_qty | comma }}개</td>
+                            <td class="text-right nowrap"><strong>{{ o.total_amount | won }}</strong></td>
+                            <td><span class="badge {{ st.badge }}">{{ st.label }}</span></td>
+                            <td class="nowrap text-muted">{{ o.ordered_at | dt }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="8" class="empty-state">주문 내역이 없습니다.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 우측 패널: QR코드 + 재고 알림 -->
+    <div>
+        <div class="card qr-card">
+            <div class="card-header" style="justify-content: center;">
+                <h2 class="card-title">모바일 접속 QR 코드</h2>
+            </div>
+            <p class="text-muted" style="margin: 0 0 8px; font-size: 0.88rem;">
+                스마트폰 카메라로 스캔하면 현재 사이트 URL로 바로 접속합니다.
+            </p>
+            <img
+                class="qr-image"
+                src="data:image/png;base64,{{ qr_b64 }}"
+                alt="사이트 접속 QR코드"
+            >
+            <div class="qr-url">{{ site_url }}</div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">품절 / 재고 주의 상품</h2>
+                <a class="btn btn-sm" href="{{ url_for('products_list') }}">전체</a>
+            </div>
+            {% if low_stock_products %}
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>상품명</th>
+                            <th class="text-right">재고</th>
+                            <th>상태</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in low_stock_products %}
+                        {% set pst = PRODUCT_STATUSES.get(p.status, {'label': p.status, 'badge': 'badge-muted'}) %}
+                        <tr class="clickable-row" data-href="{{ url_for('products_detail', product_id=p.product_id) }}">
+                            <td>
+                                <div><strong>{{ p.product_name }}</strong></div>
+                                <div class="text-muted" style="font-size: 0.78rem;">{{ p.farm_name }}</div>
+                            </td>
+                            <td class="text-right nowrap">{{ p.stock_qty | comma }}개</td>
+                            <td><span class="badge {{ pst.badge }}">{{ pst.label }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted" style="margin: 0;">품절 또는 재고 부족 상품이 없습니다.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

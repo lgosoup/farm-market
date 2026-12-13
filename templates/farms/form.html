@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}{{ '농가 수정' if mode == 'edit' else '새 농가 등록' }} - 농산물 직거래 관리{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ '농가 정보 수정' if mode == 'edit' else '새 농가 등록' }}</h1>
+        <p class="page-subtitle">필수 항목(*)과 연락처·사업자번호 형식 및 중복 여부를 검증합니다.</p>
+    </div>
+    <div class="header-actions">
+        <a class="btn" href="{{ url_for('farms_detail', farm_id=farm_id) if mode == 'edit' else url_for('farms_list') }}">돌아가기</a>
+    </div>
+</div>
+
+<div class="card form-card">
+    {% if errors.get('form') %}
+    <div class="alert alert-danger" style="margin-bottom: 16px;">{{ errors.form }}</div>
+    {% endif %}
+
+    <form method="post" novalidate>
+        <div class="form-grid">
+            <div class="form-field">
+                <label class="form-label" for="farm_name">농가명<span class="required-mark">*</span></label>
+                <input
+                    type="text"
+                    class="form-control {% if errors.get('farm_name') %}is-invalid{% endif %}"
+                    id="farm_name"
+                    name="farm_name"
+                    maxlength="100"
+                    required
+                    value="{{ farm.farm_name or '' }}"
+                    placeholder="예: 안동햇살과수원"
+                >
+                {% if errors.get('farm_name') %}<span class="field-error">{{ errors.farm_name }}</span>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="owner_name">대표자명<span class="required-mark">*</span></label>
+                <input
+                    type="text"
+                    class="form-control {% if errors.get('owner_name') %}is-invalid{% endif %}"
+                    id="owner_name"
+                    name="owner_name"
+                    maxlength="50"
+                    required
+                    value="{{ farm.owner_name or '' }}"
+                    placeholder="예: 김철수"
+                >
+                {% if errors.get('owner_name') %}<span class="field-error">{{ errors.owner_name }}</span>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="phone">농가 연락처<span class="required-mark">*</span></label>
+                <input
+                    type="text"
+                    class="form-control {% if errors.get('phone') %}is-invalid{% endif %}"
+                    id="phone"
+                    name="phone"
+                    maxlength="20"
+                    required
+                    value="{{ farm.phone or '' }}"
+                    placeholder="예: 010-1234-5678"
+                >
+                <span class="field-hint">중복 불가 (예: 010-1234-5678 또는 054-851-1234)</span>
+                {% if errors.get('phone') %}<span class="field-error">{{ errors.phone }}</span>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="business_no">사업자/농업경영체 번호<span class="required-mark">*</span></label>
+                <input
+                    type="text"
+                    class="form-control {% if errors.get('business_no') %}is-invalid{% endif %}"
+                    id="business_no"
+                    name="business_no"
+                    maxlength="20"
+                    required
+                    value="{{ farm.business_no or '' }}"
+                    placeholder="예: 123-45-67890"
+                >
+                <span class="field-hint">중복 불가 (000-00-00000 형식)</span>
+                {% if errors.get('business_no') %}<span class="field-error">{{ errors.business_no }}</span>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="region">소재 지역(시/도)<span class="required-mark">*</span></label>
+                <select
+                    class="form-select {% if errors.get('region') %}is-invalid{% endif %}"
+                    id="region"
+                    name="region"
+                    required
+                >
+                    <option value="">시/도를 선택하세요</option>
+                    {% for r in REGION_LIST %}
+                    <option value="{{ r }}" {% if farm.region == r %}selected{% endif %}>{{ r }}</option>
+                    {% endfor %}
+                    {% if farm.region and farm.region not in REGION_LIST %}
+                    <option value="{{ farm.region }}" selected>{{ farm.region }}</option>
+                    {% endif %}
+                </select>
+                {% if errors.get('region') %}<span class="field-error">{{ errors.region }}</span>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="is_certified">친환경/GAP 인증 여부<span class="required-mark">*</span></label>
+                <select
+                    class="form-select {% if errors.get('is_certified') %}is-invalid{% endif %}"
+                    id="is_certified"
+                    name="is_certified"
+                    required
+                >
+                    <option value="1" {% if (farm.is_certified | string) == '1' %}selected{% endif %}>친환경/GAP 인증</option>
+                    <option value="0" {% if (farm.is_certified | string) == '0' %}selected{% endif %}>일반</option>
+                </select>
+                {% if errors.get('is_certified') %}<span class="field-error">{{ errors.is_certified }}</span>{% endif %}
+            </div>
+
+            <div class="form-field full">
+                <label class="form-label" for="address">상세 주소 (시/도 제외)<span class="required-mark">*</span></label>
+                <input
+                    type="text"
+                    class="form-control {% if errors.get('address') %}is-invalid{% endif %}"
+                    id="address"
+                    name="address"
+                    maxlength="255"
+                    required
+                    value="{{ farm.address or '' }}"
+                    placeholder="예: 안동시 풍천면 하회종가길 45"
+                >
+                {% if errors.get('address') %}<span class="field-error">{{ errors.address }}</span>{% endif %}
+            </div>
+
+            <div class="form-field full">
+                <label class="form-label" for="description">농가 소개 및 재배 방식</label>
+                <textarea
+                    class="form-control"
+                    id="description"
+                    name="description"
+                    placeholder="농가 소개와 재배 방식을 입력해 주세요."
+                >{{ farm.description or '' }}</textarea>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">{{ '변경 내용 저장' if mode == 'edit' else '농가 등록하기' }}</button>
+            <a class="btn" href="{{ url_for('farms_detail', farm_id=farm_id) if mode == 'edit' else url_for('farms_list') }}">취소</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

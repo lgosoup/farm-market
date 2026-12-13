@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}주문 관리 - 농산물 직거래 관리{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">주문 관리</h1>
+        <p class="page-subtitle">회원·상품·농가 조인 조회, 주문 상태·기간 검색, 재고 연동 주문 등록</p>
+    </div>
+    <div class="header-actions">
+        <a class="btn btn-primary" href="{{ url_for('orders_new') }}">+ 새 주문 등록</a>
+    </div>
+</div>
+
+<!-- 통계 카드 -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <span class="stat-label">전체 주문</span>
+        <span class="stat-value">{{ stats.total | comma }}건</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">주문접수</span>
+        <span class="stat-value" style="color: #1e40af;">{{ stats.ordered_cnt | comma }}건</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">상품준비중</span>
+        <span class="stat-value" style="color: #92400e;">{{ stats.preparing_cnt | comma }}건</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">배송중</span>
+        <span class="stat-value" style="color: #5b21b6;">{{ stats.shipping_cnt | comma }}건</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">배송완료</span>
+        <span class="stat-value" style="color: #166534;">{{ stats.delivered_cnt | comma }}건</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">주문취소</span>
+        <span class="stat-value" style="color: #991b1b;">{{ stats.cancelled_cnt | comma }}건</span>
+    </div>
+</div>
+
+<!-- 검색 및 조건 필터 -->
+<div class="card">
+    <form class="filter-form" method="get" action="{{ url_for('orders_list') }}">
+        <input type="hidden" name="per_page" value="{{ filters.per_page }}">
+        <div class="filter-row">
+            <div class="filter-group compact">
+                <label class="filter-label" for="search_by">검색 기준</label>
+                <select class="form-select" id="search_by" name="search_by">
+                    <option value="all" {% if filters.search_by == 'all' %}selected{% endif %}>전체</option>
+                    <option value="member_name" {% if filters.search_by == 'member_name' %}selected{% endif %}>회원명</option>
+                    <option value="product_name" {% if filters.search_by == 'product_name' %}selected{% endif %}>상품명</option>
+                    <option value="farm_name" {% if filters.search_by == 'farm_name' %}selected{% endif %}>농가명</option>
+                    <option value="receiver_name" {% if filters.search_by == 'receiver_name' %}selected{% endif %}>수령인</option>
+                    <option value="shipping_address" {% if filters.search_by == 'shipping_address' %}selected{% endif %}>배송지</option>
+                </select>
+            </div>
+            <div class="filter-group wide">
+                <label class="filter-label" for="keyword">검색 키워드</label>
+                <input
+                    type="text"
+                    class="form-control"
+                    id="keyword"
+                    name="keyword"
+                    value="{{ filters.keyword }}"
+                    placeholder="회원명, 상품명, 농가명, 수령인, 배송지 입력"
+                >
+            </div>
+            <div class="filter-group compact">
+                <label class="filter-label" for="order_status">주문 상태</label>
+                <select class="form-select" id="order_status" name="order_status">
+                    <option value="">전체 상태</option>
+                    {% for code, info in ORDER_STATUSES.items() %}
+                    <option value="{{ code }}" {% if filters.order_status == code %}selected{% endif %}>{{ info.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="filter-row">
+            <div class="filter-group compact">
+                <label class="filter-label" for="date_from">주문 시작일</label>
+                <input
+                    type="date"
+                    class="form-control"
+                    id="date_from"
+                    name="date_from"
+                    value="{{ filters.date_from }}"
+                >
+            </div>
+            <div class="filter-group compact">
+                <label class="filter-label" for="date_to">주문 종료일</label>
+                <input
+                    type="date"
+                    class="form-control"
+                    id="date_to"
+                    name="date_to"
+                    value="{{ filters.date_to }}"
+                >
+            </div>
+            <div style="display: flex; gap: 6px; margin-left: auto;">
+                <button type="submit" class="btn btn-primary">검색</button>
+                <a href="{{ url_for('orders_list') }}" class="btn">초기화</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="list-toolbar">
+        <div class="result-count">검색 결과 <strong>총 {{ pg.total_count | comma }}건</strong></div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <label class="filter-label" for="per_page_select">페이지당 개수</label>
+            <select class="form-select" id="per_page_select" data-per-page-select style="width: auto;">
+                {% for n in pg.allowed_per_page %}
+                <option value="{{ n }}" {% if filters.per_page == n %}selected{% endif %}>{{ n }}개</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>주문번호</th>
+                    <th>회원명</th>
+                    <th>상품명</th>
+                    <th>농가명</th>
+                    <th class="text-right">수량</th>
+                    <th class="text-right">주문단가</th>
+                    <th class="text-right">주문금액</th>
+                    <th>수령인</th>
+                    <th>상태</th>
+                    <th>주문일시</th>
+                    <th>관리</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in orders %}
+                {% set ost = ORDER_STATUSES.get(o.order_status, {'label': o.order_status, 'badge': 'badge-muted'}) %}
+                <tr class="clickable-row" data-href="{{ url_for('orders_detail', order_id=o.order_id) }}">
+                    <td class="nowrap">#{{ o.order_id }}</td>
+                    <td class="nowrap"><strong>{{ o.member_name }}</strong></td>
+                    <td>{{ o.product_name }}</td>
+                    <td class="nowrap text-muted">{{ o.farm_name }}</td>
+                    <td class="text-right nowrap">{{ o.order_qty | comma }}개</td>
+                    <td class="text-right nowrap">{{ o.unit_price | won }}</td>
+                    <td class="text-right nowrap"><strong>{{ o.total_amount | won }}</strong></td>
+                    <td class="nowrap">{{ o.receiver_name }}</td>
+                    <td><span class="badge {{ ost.badge }}">{{ ost.label }}</span></td>
+                    <td class="nowrap text-muted">{{ o.ordered_at | dt }}</td>
+                    <td data-no-row-nav>
+                        <div class="row-actions">
+                            <a class="btn btn-sm" href="{{ url_for('orders_edit', order_id=o.order_id) }}">수정</a>
+                            <a class="btn btn-sm btn-outline-danger" href="{{ url_for('orders_delete', order_id=o.order_id) }}">삭제</a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="11" class="empty-state">조건에 일치하는 주문 내역이 없습니다.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% include "_pagination.html" %}
+</div>
+{% endblock %}

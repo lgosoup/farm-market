@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}{{ product.product_name }} - 상품 상세{% endblock %}
+
+{% block content %}
+{% set pst = PRODUCT_STATUSES.get(product.status, {'label': product.status, 'badge': 'badge-muted'}) %}
+{% set cert = FARM_CERT_STATUSES.get(product.farm_certified, {'label': '일반', 'badge': 'badge-muted'}) %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ product.product_name }}</h1>
+        <p class="page-subtitle">상품 번호 #{{ product.product_id }} · 등록일 {{ product.created_at | dt }}</p>
+    </div>
+    <div class="header-actions">
+        <a class="btn" href="{{ url_for('products_list') }}">목록으로</a>
+        {% if product.status == 'ON_SALE' and product.stock_qty > 0 %}
+        <a class="btn btn-primary" href="{{ url_for('orders_new', product_id=product.product_id) }}">+ 이 상품 주문하기</a>
+        {% endif %}
+        <a class="btn" href="{{ url_for('products_edit', product_id=product.product_id) }}">수정</a>
+        <a class="btn btn-outline-danger" href="{{ url_for('products_delete', product_id=product.product_id) }}">삭제</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">상품 상세 정보</h2>
+        <span class="badge {{ pst.badge }}">{{ pst.label }}</span>
+    </div>
+    <div class="detail-grid">
+        <div class="detail-item">
+            <span class="detail-label">상품 분류</span>
+            <span class="detail-value">{{ product.category }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">원산지</span>
+            <span class="detail-value">{{ product.origin }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">판매 단가</span>
+            <span class="detail-value" style="color: var(--primary);">{{ product.price | won }} ({{ product.unit }})</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">현재 재고 수량</span>
+            <span class="detail-value">{{ product.stock_qty | comma }}개</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">수확(예정) 일자</span>
+            <span class="detail-value">{{ product.harvest_date or '-' }}</span>
+        </div>
+    </div>
+    {% if product.description %}
+    <div class="detail-description">{{ product.description }}</div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">소속 농가 정보</h2>
+        <a class="btn btn-sm" href="{{ url_for('farms_detail', farm_id=product.farm_id) }}">농가 상세 보기</a>
+    </div>
+    <div class="detail-grid">
+        <div class="detail-item">
+            <span class="detail-label">농가명</span>
+            <span class="detail-value">
+                <a href="{{ url_for('farms_detail', farm_id=product.farm_id) }}">{{ product.farm_name }}</a>
+            </span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">대표자</span>
+            <span class="detail-value">{{ product.owner_name }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">연락처</span>
+            <span class="detail-value">{{ product.farm_phone }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">인증 여부</span>
+            <span class="detail-value"><span class="badge {{ cert.badge }}">{{ cert.label }}</span></span>
+        </div>
+        <div class="detail-item full">
+            <span class="detail-label">소재지</span>
+            <span class="detail-value">{{ product.farm_region }} {{ product.farm_address }}</span>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">이 상품의 주문 내역 ({{ orders | length }}건)</h2>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>주문번호</th>
+                    <th>주문자</th>
+                    <th>수령인</th>
+                    <th class="text-right">수량</th>
+                    <th class="text-right">주문단가</th>
+                    <th class="text-right">주문금액</th>
+                    <th>주문상태</th>
+                    <th>주문일시</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in orders %}
+                {% set ost = ORDER_STATUSES.get(o.order_status, {'label': o.order_status, 'badge': 'badge-muted'}) %}
+                <tr class="clickable-row" data-href="{{ url_for('orders_detail', order_id=o.order_id) }}">
+                    <td class="nowrap">#{{ o.order_id }}</td>
+                    <td class="nowrap">{{ o.member_name }}</td>
+                    <td class="nowrap">{{ o.receiver_name }}</td>
+                    <td class="text-right nowrap">{{ o.order_qty | comma }}개</td>
+                    <td class="text-right nowrap">{{ o.unit_price | won }}</td>
+                    <td class="text-right nowrap"><strong>{{ o.total_amount | won }}</strong></td>
+                    <td><span class="badge {{ ost.badge }}">{{ ost.label }}</span></td>
+                    <td class="nowrap text-muted">{{ o.ordered_at | dt }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="empty-state">이 상품에 대한 주문 내역이 없습니다.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

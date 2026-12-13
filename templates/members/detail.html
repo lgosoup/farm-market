@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ member.member_name }} - 회원 상세{% endblock %}
+
+{% block content %}
+{% set gr = MEMBER_GRADES.get(member.member_grade, {'label': member.member_grade, 'badge': 'badge-muted'}) %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ member.member_name }}</h1>
+        <p class="page-subtitle">회원 번호 #{{ member.member_id }} · 가입일 {{ member.created_at | dt }}</p>
+    </div>
+    <div class="header-actions">
+        <a class="btn" href="{{ url_for('members_list') }}">목록으로</a>
+        <a class="btn btn-primary" href="{{ url_for('orders_new', member_id=member.member_id) }}">+ 이 회원으로 주문 등록</a>
+        <a class="btn" href="{{ url_for('members_edit', member_id=member.member_id) }}">수정</a>
+        <a class="btn btn-outline-danger" href="{{ url_for('members_delete', member_id=member.member_id) }}">삭제</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">회원 상세 정보</h2>
+        <span class="badge {{ gr.badge }}">{{ gr.label }}</span>
+    </div>
+    <div class="detail-grid">
+        <div class="detail-item">
+            <span class="detail-label">이메일 주소</span>
+            <span class="detail-value">{{ member.email }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">휴대전화 번호</span>
+            <span class="detail-value">{{ member.phone }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">보유 적립금</span>
+            <span class="detail-value">{{ member.points | won }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">유효 누적 주문액</span>
+            <span class="detail-value" style="color: var(--primary);">{{ total_spent | won }}</span>
+        </div>
+        <div class="detail-item full">
+            <span class="detail-label">기본 배송지 주소</span>
+            <span class="detail-value">{{ member.address }}</span>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">이 회원의 주문 내역 ({{ orders | length }}건)</h2>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>주문번호</th>
+                    <th>상품명</th>
+                    <th>농가명</th>
+                    <th class="text-right">수량</th>
+                    <th class="text-right">주문단가</th>
+                    <th class="text-right">주문금액</th>
+                    <th>수령인</th>
+                    <th>상태</th>
+                    <th>주문일시</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in orders %}
+                {% set ost = ORDER_STATUSES.get(o.order_status, {'label': o.order_status, 'badge': 'badge-muted'}) %}
+                <tr class="clickable-row" data-href="{{ url_for('orders_detail', order_id=o.order_id) }}">
+                    <td class="nowrap">#{{ o.order_id }}</td>
+                    <td><strong>{{ o.product_name }}</strong></td>
+                    <td class="nowrap text-muted">{{ o.farm_name }}</td>
+                    <td class="text-right nowrap">{{ o.order_qty | comma }}개</td>
+                    <td class="text-right nowrap">{{ o.unit_price | won }}</td>
+                    <td class="text-right nowrap"><strong>{{ o.total_amount | won }}</strong></td>
+                    <td class="nowrap">{{ o.receiver_name }}</td>
+                    <td><span class="badge {{ ost.badge }}">{{ ost.label }}</span></td>
+                    <td class="nowrap text-muted">{{ o.ordered_at | dt }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="empty-state">주문 내역이 없습니다.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

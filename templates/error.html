@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}오류 {{ code }} - 농산물 직거래 관리{% endblock %}
+
+{% block content %}
+<div class="card confirm-card">
+    <h1 class="page-title">오류 {{ code }}</h1>
+    <p style="margin: 12px 0 20px;">{{ message }}</p>
+    <a class="btn btn-primary" href="{{ url_for('dashboard') }}">대시보드로 돌아가기</a>
+</div>
+{% endblock %}

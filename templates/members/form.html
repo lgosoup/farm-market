@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}{{ '회원 수정' if mode == 'edit' else '새 회원 등록' }} - 농산물 직거래 관리{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ '회원 정보 수정' if mode == 'edit' else '새 회원 등록' }}</h1>
+        <p class="page-subtitle">이메일·전화번호 형식과 중복 여부를 검증하며 적립금은 0 이상이어야 합니다.</p>
+    </div>
+    <div class="header-actions">
+        <a class="btn" href="{{ url_for('members_detail', member_id=member_id) if mode == 'edit' else url_for('members_list') }}">돌아가기</a>
+    </div>
+</div>
+
+<div class="card form-card">
+    {% if errors.get('form') %}
+    <div class="alert alert-danger" style="margin-bottom: 16px;">{{ errors.form }}</div>
+    {% endif %}
+
+    <form method="post" novalidate>
+        <div class="form-grid">
+            <div class="form-field">
+                <label class="form-label" for="member_name">회원명<span class="required-mark">*</span></label>
+                <input
+                    type="text"
+                    class="form-control {% if errors.get('member_name') %}is-invalid{% endif %}"
+                    id="member_name"
+                    name="member_name"
+                    maxlength="50"
+                    required
+                    value="{{ member.member_name or '' }}"
+                    placeholder="예: 김민준"
+                >
+                {% if errors.get('member_name') %}<span class="field-error">{{ errors.member_name }}</span>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="email">이메일 주소<span class="required-mark">*</span></label>
+                <input
+                    type="email"
+                    class="form-control {% if errors.get('email') %}is-invalid{% endif %}"
+                    id="email"
+                    name="email"
+                    maxlength="100"
+                    required
+                    value="{{ member.email or '' }}"
+                    placeholder="예: user@example.kr"
+                >
+                <span class="field-hint">중복 불가</span>
+                {% if errors.get('email') %}<span class="field-error">{{ errors.email }}</span>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="phone">휴대전화 번호<span class="required-mark">*</span></label>
+                <input
+                    type="text"
+                    class="form-control {% if errors.get('phone') %}is-invalid{% endif %}"
+                    id="phone"
+                    name="phone"
+                    maxlength="20"
+                    required
+                    value="{{ member.phone or '' }}"
+                    placeholder="예: 010-1234-5678"
+                >
+                <span class="field-hint">중복 불가 (010-0000-0000 형식)</span>
+                {% if errors.get('phone') %}<span class="field-error">{{ errors.phone }}</span>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="member_grade">회원 등급<span class="required-mark">*</span></label>
+                <select
+                    class="form-select {% if errors.get('member_grade') %}is-invalid{% endif %}"
+                    id="member_grade"
+                    name="member_grade"
+                    required
+                >
+                    {% for code, info in MEMBER_GRADES.items() %}
+                    <option value="{{ code }}" {% if member.member_grade == code %}selected{% endif %}>{{ info.label }} ({{ code }})</option>
+                    {% endfor %}
+                </select>
+                {% if errors.get('member_grade') %}<span class="field-error">{{ errors.member_grade }}</span>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="points">보유 적립금 (원)<span class="required-mark">*</span></label>
+                <input
+                    type="number"
+                    min="0"
+                    class="form-control {% if errors.get('points') %}is-invalid{% endif %}"
+                    id="points"
+                    name="points"
+                    required
+                    value="{{ member.points if member.points is defined and member.points is not none else '0' }}"
+                >
+                {% if errors.get('points') %}<span class="field-error">{{ errors.points }}</span>{% endif %}
+            </div>
+
+            <div class="form-field full">
+                <label class="form-label" for="address">기본 배송지 주소<span class="required-mark">*</span></label>
+                <input
+                    type="text"
+                    class="form-control {% if errors.get('address') %}is-invalid{% endif %}"
+                    id="address"
+                    name="address"
+                    maxlength="255"
+                    required
+                    value="{{ member.address or '' }}"
+                    placeholder="예: 서울특별시 마포구 월드컵북로 212, 104동 502호"
+                >
+                {% if errors.get('address') %}<span class="field-error">{{ errors.address }}</span>{% endif %}
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">{{ '변경 내용 저장' if mode == 'edit' else '회원 등록하기' }}</button>
+            <a class="btn" href="{{ url_for('members_detail', member_id=member_id) if mode == 'edit' else url_for('members_list') }}">취소</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

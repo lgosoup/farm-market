@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}주문 #{{ order.order_id }} 상세 - 농산물 직거래 관리{% endblock %}
+
+{% block content %}
+{% set ost = ORDER_STATUSES.get(order.order_status, {'label': order.order_status, 'badge': 'badge-muted'}) %}
+{% set gr = MEMBER_GRADES.get(order.member_grade, {'label': order.member_grade, 'badge': 'badge-muted'}) %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">주문 #{{ order.order_id }} 상세</h1>
+        <p class="page-subtitle">주문일시 {{ order.ordered_at | dt }}</p>
+    </div>
+    <div class="header-actions">
+        <a class="btn" href="{{ url_for('orders_list') }}">목록으로</a>
+        <a class="btn btn-primary" href="{{ url_for('orders_edit', order_id=order.order_id) }}">수정</a>
+        <a class="btn btn-outline-danger" href="{{ url_for('orders_delete', order_id=order.order_id) }}">삭제</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">주문 및 결제 요약</h2>
+        <span class="badge {{ ost.badge }}">{{ ost.label }}</span>
+    </div>
+    <div class="detail-grid">
+        <div class="detail-item">
+            <span class="detail-label">주문 상품</span>
+            <span class="detail-value">
+                <a href="{{ url_for('products_detail', product_id=order.product_id) }}">{{ order.product_name }}</a>
+                <span class="text-muted">({{ order.unit }})</span>
+            </span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">생산 농가</span>
+            <span class="detail-value">
+                <a href="{{ url_for('farms_detail', farm_id=order.farm_id) }}">{{ order.farm_name }}</a>
+                <span class="text-muted">({{ order.farm_region }})</span>
+            </span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">주문 수량</span>
+            <span class="detail-value">{{ order.order_qty | comma }}개</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">주문 시점 단가</span>
+            <span class="detail-value">{{ order.unit_price | won }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">총 주문 금액 (수량 × 단가)</span>
+            <span class="detail-value" style="color: var(--primary); font-size: 1.15rem;">{{ order.total_amount | won }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">현재 상품 판매가 / 재고</span>
+            <span class="detail-value">{{ order.current_price | won }} / {{ order.current_stock | comma }}개</span>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">주문자 및 배송 정보</h2>
+        <a class="btn btn-sm" href="{{ url_for('members_detail', member_id=order.member_id) }}">회원 상세 보기</a>
+    </div>
+    <div class="detail-grid">
+        <div class="detail-item">
+            <span class="detail-label">주문자 회원</span>
+            <span class="detail-value">
+                <a href="{{ url_for('members_detail', member_id=order.member_id) }}">{{ order.member_name }}</a>
+                <span class="badge {{ gr.badge }}" style="margin-left: 6px;">{{ gr.label }}</span>
+            </span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">회원 연락처 / 이메일</span>
+            <span class="detail-value">{{ order.member_phone }} · {{ order.member_email }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">수령인 이름</span>
+            <span class="detail-value">{{ order.receiver_name }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">수령인 연락처</span>
+            <span class="detail-value">{{ order.receiver_phone }}</span>
+        </div>
+        <div class="detail-item full">
+            <span class="detail-label">배송지 주소</span>
+            <span class="detail-value">{{ order.shipping_address }}</span>
+        </div>
+    </div>
+    {% if order.delivery_memo %}
+    <div class="detail-description">배송 요청사항: {{ order.delivery_memo }}</div>
+    {% endif %}
+</div>
+{% endblock %}

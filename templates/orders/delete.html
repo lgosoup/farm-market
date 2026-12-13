@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}주문 삭제 확인 - 농산물 직거래 관리{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">주문 삭제 확인</h1>
+        <p class="page-subtitle">삭제 전 주문 내역을 확인하세요.</p>
+    </div>
+</div>
+
+<div class="card confirm-card">
+    <h2 class="confirm-title">선택한 주문 '#{{ order.order_id }}'을(를) 삭제하시겠습니까?</h2>
+    <p class="text-muted">
+        주문자 {{ order.member_name }} · {{ order.product_name }} ({{ order.farm_name }}) ·
+        {{ order.order_qty | comma }}개 · {{ order.total_amount | won }}
+    </p>
+
+    <div class="alert alert-warning" style="margin: 16px 0;">
+        {% if order.order_status != 'CANCELLED' %}
+        삭제 시 주문이 제거되며 차감되었던 상품 재고({{ order.order_qty }}개)가 복원됩니다. 삭제 후에는 복구할 수 없습니다.
+        {% else %}
+        이미 취소된 주문입니다. 삭제 후에는 복구할 수 없습니다.
+        {% endif %}
+    </div>
+
+    <form method="post" class="form-actions">
+        <button type="submit" class="btn btn-danger">삭제하기</button>
+        <a class="btn" href="{{ url_for('orders_detail', order_id=order.order_id) }}">취소</a>
+    </form>
+</div>
+{% endblock %}

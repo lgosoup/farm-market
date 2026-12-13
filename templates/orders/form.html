@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% block title %}{{ '주문 수정' if mode == 'edit' else '새 주문 등록' }} - 농산물 직거래 관리{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ '주문 정보 수정 (#' ~ order_id ~ ')' if mode == 'edit' else '새 주문 등록' }}</h1>
+        <p class="page-subtitle">
+            {% if mode == 'edit' %}
+            주문 상태 변경(취소 시 재고 복원) 및 수량·배송 정보를 수정합니다.
+            {% else %}
+            주문 시점 상품 단가가 자동 기록되며, 트랜잭션으로 재고가 즉시 차감됩니다.
+            {% endif %}
+        </p>
+    </div>
+    <div class="header-actions">
+        <a class="btn" href="{{ url_for('orders_detail', order_id=order_id) if mode == 'edit' else url_for('orders_list') }}">돌아가기</a>
+    </div>
+</div>
+
+<div class="card form-card">
+    {% if errors.get('form') %}
+    <div class="alert alert-danger" style="margin-bottom: 16px;">{{ errors.form }}</div>
+    {% endif %}
+
+    <form method="post" id="{{ 'orderEditForm' if mode == 'edit' else 'orderCreateForm' }}" novalidate>
+        <div class="form-grid">
+            {% if mode == 'create' %}
+            <div class="form-field full">
+                <label class="form-label" for="member_id">주문자 회원<span class="required-mark">*</span></label>
+                <select
+                    class="form-select {% if errors.get('member_id') %}is-invalid{% endif %}"
+                    id="member_id"
+                    name="member_id"
+                    required
+                >
+                    <option value="">회원을 선택하세요</option>
+                    {% for m in members %}
+                    <option
+                        value="{{ m.member_id }}"
+                        data-name="{{ m.member_name }}"
+                        data-phone="{{ m.phone }}"
+                        data-address="{{ m.address }}"
+                        {% if (order.member_id | string) == (m.member_id | string) %}selected{% endif %}
+                    >
+                        {{ m.member_name }} ({{ m.phone }} / {{ MEMBER_GRADES.get(m.member_grade, {}).get('label', m.member_grade) }})
+                    </option>
+                    {% endfor %}
+                </select>
+                {% if errors.get('member_id') %}<span class="field-error">{{ errors.member_id }}</span>{% endif %}
+            </div>
+
+            <div class="form-field full">
+                <label class="form-label" for="product_id">주문 상품<span class="required-mark">*</span></label>
+                <select
+                    class="form-select {% if errors.get('product_id') %}is-invalid{% endif %}"
+                    id="product_id"
+                    name="product_id"
+                    required
+                >
+                    <option value="">상품을 선택하세요</option>
+                    {% for p in products %}
+                    {% set pst = PRODUCT_STATUSES.get(p.status, {'label': p.status}) %}
+                    <option
+                        value="{{ p.product_id }}"
+                        data-price="{{ p.price }}"
+                        data-stock="{{ p.stock_qty }}"
+                        data-unit="{{ p.unit }}"
+                        {% if (order.product_id | string) == (p.product_id | string) %}selected{% endif %}
+                    >
+                        [{{ pst.label }}] {{ p.product_name }} - {{ p.farm_name }} ({{ p.price | won }} / 재고 {{ p.stock_qty }}개)
+                    </option>
+                    {% endfor %}
+                </select>
+                {% if errors.get('product_id') %}<span class="field-error">{{ errors.product_id }}</span>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="order_qty">주문 수량<span class="required-mark">*</span></label>
+                <input
+                    type="number"
+                    min="1"
+                    class="form-control {% if errors.get('order_qty') %}is-invalid{% endif %}"
+                    id="order_qty"
+                    name="order_qty"
+                    required
+                    value="{{ order.order_qty if order.order_qty is defined and order.order_qty is not none else '1' }}"
+                >
+                {% if errors.get('order_qty') %}<span class="field-error">{{ errors.order_qty }}</span>{% endif %}
+            </div>
+
+            <div class="form-field" style="justify-content: flex-end;">
+                <div class="order-summary-box">
+                    <div>
+                        <div class="detail-label">단가 / 현재 재고</div>
+                        <div style="font-weight: 700;">
+                            <span id="previewUnitPrice">-</span> · 재고 <span id="previewStock">-</span>
+                        </div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div class="detail-label">예상 주문금액</div>
+                        <div id="previewTotalAmount" style="font-size: 1.15rem; font-weight: 800; color: var(--primary);">0원</div>
+                    </div>
+                </div>
+            </div>
+
+            {% else %}
+            <div class="form-field full">
+                <div class="order-summary-box">
+                    <div>
+                        <div class="detail-label">주문자 / 주문 상품</div>
+                        <div style="font-weight: 700;">
+                            {{ order.member_name }} · {{ order.product_name }} ({{ order.farm_name }})
+                        </div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div class="detail-label">주문 시점 단가 (고정) / 현재 상품 재고</div>
+                        <div style="font-weight: 700;">
+                            {{ order.unit_price | won }} / 재고 {{ order.product_stock | comma }}개
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="order_qty">주문 수량<span class="required-mark">*</span></label>
+                <input
+                    type="number"
+                    min="1"
+                    class="form-control {% if errors.get('order_qty') %}is-invalid{% endif %}"
+                    id="order_qty"
+                    name="order_qty"
+                    required
+                    value="{{ order.order_qty }}"
+                >
+                {% if errors.get('order_qty') %}<span class="field-error">{{ errors.order_qty }}</span>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="order_status">주문 상태<span class="required-mark">*</span></label>
+                <select
+                    class="form-select {% if errors.get('order_status') %}is-invalid{% endif %}"
+                    id="order_status"
+                    name="order_status"
+                    required
+                >
+                    {% for code, info in ORDER_STATUSES.items() %}
+                    <option value="{{ code }}" {% if order.order_status == code %}selected{% endif %}>{{ info.label }} ({{ code }})</option>
+                    {% endfor %}
+                </select>
+                {% if errors.get('order_status') %}<span class="field-error">{{ errors.order_status }}</span>{% endif %}
+            </div>
+            {% endif %}
+
+            <div class="form-field full" style="margin-top: 4px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                    <span class="form-label" style="font-size: 0.96rem;">배송지 정보</span>
+                    {% if mode == 'create' %}
+                    <button type="button" class="btn btn-sm" id="fillMemberAddrBtn">선택한 회원 기본 배송지 불러오기</button>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="receiver_name">수령인 이름<span class="required-mark">*</span></label>
+                <input
+                    type="text"
+                    class="form-control {% if errors.get('receiver_name') %}is-invalid{% endif %}"
+                    id="receiver_name"
+                    name="receiver_name"
+                    maxlength="50"
+                    required
+                    value="{{ order.receiver_name or '' }}"
+                >
+                {% if errors.get('receiver_name') %}<span class="field-error">{{ errors.receiver_name }}</span>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="receiver_phone">수령인 연락처<span class="required-mark">*</span></label>
+                <input
+                    type="text"
+                    class="form-control {% if errors.get('receiver_phone') %}is-invalid{% endif %}"
+                    id="receiver_phone"
+                    name="receiver_phone"
+                    maxlength="20"
+                    required
+                    value="{{ order.receiver_phone or '' }}"
+                    placeholder="예: 010-1234-5678"
+                >
+                {% if errors.get('receiver_phone') %}<span class="field-error">{{ errors.receiver_phone }}</span>{% endif %}
+            </div>
+
+            <div class="form-field full">
+                <label class="form-label" for="shipping_address">배송지 주소<span class="required-mark">*</span></label>
+                <input
+                    type="text"
+                    class="form-control {% if errors.get('shipping_address') %}is-invalid{% endif %}"
+                    id="shipping_address"
+                    name="shipping_address"
+                    maxlength="255"
+                    required
+                    value="{{ order.shipping_address or '' }}"
+                >
+                {% if errors.get('shipping_address') %}<span class="field-error">{{ errors.shipping_address }}</span>{% endif %}
+            </div>
+
+            <div class="form-field full">
+                <label class="form-label" for="delivery_memo">배송 요청사항</label>
+                <input
+                    type="text"
+                    class="form-control {% if errors.get('delivery_memo') %}is-invalid{% endif %}"
+                    id="delivery_memo"
+                    name="delivery_memo"
+                    maxlength="200"
+                    value="{{ order.delivery_memo or '' }}"
+                    placeholder="예: 문 앞에 놓아주세요."
+                >
+                {% if errors.get('delivery_memo') %}<span class="field-error">{{ errors.delivery_memo }}</span>{% endif %}
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">{{ '변경 내용 저장' if mode == 'edit' else '주문 등록하기' }}</button>
+            <a class="btn" href="{{ url_for('orders_detail', order_id=order_id) if mode == 'edit' else url_for('orders_list') }}">취소</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}회원 관리 - 농산물 직거래 관리{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">회원 관리</h1>
+        <p class="page-subtitle">소비자 회원 조회·검색·등록·수정·삭제 (행을 누르면 상세 정보 및 주문 내역 표시)</p>
+    </div>
+    <div class="header-actions">
+        <a class="btn btn-primary" href="{{ url_for('members_new') }}">+ 새 회원 등록</a>
+    </div>
+</div>
+
+<!-- 통계 카드 -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <span class="stat-label">전체 회원</span>
+        <span class="stat-value">{{ stats.total | comma }}명</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">VIP 회원</span>
+        <span class="stat-value" style="color: #5b21b6;">{{ stats.vip_cnt | comma }}명</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">일반 회원</span>
+        <span class="stat-value" style="color: #1e40af;">{{ stats.general_cnt | comma }}명</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">휴면 회원</span>
+        <span class="stat-value" style="color: #475569;">{{ stats.dormant_cnt | comma }}명</span>
+    </div>
+</div>
+
+<!-- 검색 및 등급 필터 -->
+<div class="card">
+    <form class="filter-form" method="get" action="{{ url_for('members_list') }}">
+        <input type="hidden" name="per_page" value="{{ filters.per_page }}">
+        <div class="filter-row">
+            <div class="filter-group compact">
+                <label class="filter-label" for="search_by">검색 기준</label>
+                <select class="form-select" id="search_by" name="search_by">
+                    <option value="all" {% if filters.search_by == 'all' %}selected{% endif %}>전체</option>
+                    <option value="member_name" {% if filters.search_by == 'member_name' %}selected{% endif %}>회원명</option>
+                    <option value="email" {% if filters.search_by == 'email' %}selected{% endif %}>이메일</option>
+                    <option value="phone" {% if filters.search_by == 'phone' %}selected{% endif %}>연락처</option>
+                    <option value="address" {% if filters.search_by == 'address' %}selected{% endif %}>배송지 주소</option>
+                </select>
+            </div>
+            <div class="filter-group wide">
+                <label class="filter-label" for="keyword">검색 키워드</label>
+                <input
+                    type="text"
+                    class="form-control"
+                    id="keyword"
+                    name="keyword"
+                    value="{{ filters.keyword }}"
+                    placeholder="회원명, 이메일, 연락처, 주소 입력"
+                >
+            </div>
+            <div class="filter-group compact">
+                <label class="filter-label" for="member_grade">회원 등급</label>
+                <select class="form-select" id="member_grade" name="member_grade">
+                    <option value="">전체 등급</option>
+                    {% for code, info in MEMBER_GRADES.items() %}
+                    <option value="{{ code }}" {% if filters.member_grade == code %}selected{% endif %}>{{ info.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="display: flex; gap: 6px;">
+                <button type="submit" class="btn btn-primary">검색</button>
+                <a href="{{ url_for('members_list') }}" class="btn">초기화</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="list-toolbar">
+        <div class="result-count">검색 결과 <strong>총 {{ pg.total_count | comma }}건</strong></div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <label class="filter-label" for="per_page_select">페이지당 개수</label>
+            <select class="form-select" id="per_page_select" data-per-page-select style="width: auto;">
+                {% for n in pg.allowed_per_page %}
+                <option value="{{ n }}" {% if filters.per_page == n %}selected{% endif %}>{{ n }}개</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>번호</th>
+                    <th>회원명</th>
+                    <th>이메일</th>
+                    <th>연락처</th>
+                    <th>기본 배송지</th>
+                    <th>등급</th>
+                    <th class="text-right">적립금</th>
+                    <th class="text-right">주문 건수</th>
+                    <th>관리</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in members %}
+                {% set gr = MEMBER_GRADES.get(m.member_grade, {'label': m.member_grade, 'badge': 'badge-muted'}) %}
+                <tr class="clickable-row" data-href="{{ url_for('members_detail', member_id=m.member_id) }}">
+                    <td class="nowrap">#{{ m.member_id }}</td>
+                    <td><strong>{{ m.member_name }}</strong></td>
+                    <td class="nowrap">{{ m.email }}</td>
+                    <td class="nowrap">{{ m.phone }}</td>
+                    <td>{{ m.address }}</td>
+                    <td><span class="badge {{ gr.badge }}">{{ gr.label }}</span></td>
+                    <td class="text-right nowrap">{{ m.points | won }}</td>
+                    <td class="text-right nowrap">{{ m.order_count | comma }}건</td>
+                    <td data-no-row-nav>
+                        <div class="row-actions">
+                            <a class="btn btn-sm" href="{{ url_for('members_edit', member_id=m.member_id) }}">수정</a>
+                            <a class="btn btn-sm btn-outline-danger" href="{{ url_for('members_delete', member_id=m.member_id) }}">삭제</a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="empty-state">조건에 일치하는 회원이 없습니다.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% include "_pagination.html" %}
+</div>
+{% endblock %}

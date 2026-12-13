@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}{{ '상품 수정' if mode == 'edit' else '새 상품 등록' }} - 농산물 직거래 관리{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ '상품 정보 수정' if mode == 'edit' else '새 상품 등록' }}</h1>
+        <p class="page-subtitle">판매 단가는 0보다 커야 하며 재고 수량은 0 이상이어야 합니다.</p>
+    </div>
+    <div class="header-actions">
+        <a class="btn" href="{{ url_for('products_detail', product_id=product_id) if mode == 'edit' else url_for('products_list') }}">돌아가기</a>
+    </div>
+</div>
+
+<div class="card form-card">
+    {% if errors.get('form') %}
+    <div class="alert alert-danger" style="margin-bottom: 16px;">{{ errors.form }}</div>
+    {% endif %}
+
+    <form method="post" novalidate>
+        <div class="form-grid">
+            <div class="form-field full">
+                <label class="form-label" for="farm_id">소속 농가<span class="required-mark">*</span></label>
+                <select
+                    class="form-select {% if errors.get('farm_id') %}is-invalid{% endif %}"
+                    id="farm_id"
+                    name="farm_id"
+                    required
+                >
+                    <option value="">농가를 선택하세요</option>
+                    {% for f in farms %}
+                    <option value="{{ f.farm_id }}" {% if (product.farm_id | string) == (f.farm_id | string) %}selected{% endif %}>
+                        {{ f.farm_name }} ({{ f.region }})
+                    </option>
+                    {% endfor %}
+                </select>
+                {% if errors.get('farm_id') %}<span class="field-error">{{ errors.farm_id }}</span>{% endif %}
+            </div>
+
+            <div class="form-field full">
+                <label class="form-label" for="product_name">상품명<span class="required-mark">*</span></label>
+                <input
+                    type="text"
+                    class="form-control {% if errors.get('product_name') %}is-invalid{% endif %}"
+                    id="product_name"
+                    name="product_name"
+                    maxlength="120"
+                    required
+                    value="{{ product.product_name or '' }}"
+                    placeholder="예: 안동 꿀 부사 사과 가정용"
+                >
+                {% if errors.get('product_name') %}<span class="field-error">{{ errors.product_name }}</span>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="category">상품 분류<span class="required-mark">*</span></label>
+                <select
+                    class="form-select {% if errors.get('category') %}is-invalid{% endif %}"
+                    id="category"
+                    name="category"
+                    required
+                >
+                    <option value="">분류를 선택하세요</option>
+                    {% for cat in PRODUCT_CATEGORIES %}
+                    <option value="{{ cat }}" {% if product.category == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+                {% if errors.get('category') %}<span class="field-error">{{ errors.category }}</span>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="origin">원산지<span class="required-mark">*</span></label>
+                <input
+                    type="text"
+                    class="form-control {% if errors.get('origin') %}is-invalid{% endif %}"
+                    id="origin"
+                    name="origin"
+                    maxlength="60"
+                    required
+                    value="{{ product.origin or '' }}"
+                    placeholder="예: 경북 안동시"
+                >
+                {% if errors.get('origin') %}<span class="field-error">{{ errors.origin }}</span>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="price">판매 단가 (원)<span class="required-mark">*</span></label>
+                <input
+                    type="number"
+                    min="1"
+                    class="form-control {% if errors.get('price') %}is-invalid{% endif %}"
+                    id="price"
+                    name="price"
+                    required
+                    value="{{ product.price if product.price is defined and product.price is not none else '' }}"
+                    placeholder="예: 38000"
+                >
+                {% if errors.get('price') %}<span class="field-error">{{ errors.price }}</span>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="unit">판매 단위<span class="required-mark">*</span></label>
+                <input
+                    type="text"
+                    class="form-control {% if errors.get('unit') %}is-invalid{% endif %}"
+                    id="unit"
+                    name="unit"
+                    maxlength="30"
+                    required
+                    value="{{ product.unit or '' }}"
+                    placeholder="예: 5kg, 30구"
+                >
+                {% if errors.get('unit') %}<span class="field-error">{{ errors.unit }}</span>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="stock_qty">재고 수량<span class="required-mark">*</span></label>
+                <input
+                    type="number"
+                    min="0"
+                    class="form-control {% if errors.get('stock_qty') %}is-invalid{% endif %}"
+                    id="stock_qty"
+                    name="stock_qty"
+                    required
+                    value="{{ product.stock_qty if product.stock_qty is defined and product.stock_qty is not none else '0' }}"
+                >
+                {% if errors.get('stock_qty') %}<span class="field-error">{{ errors.stock_qty }}</span>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="status">판매 상태<span class="required-mark">*</span></label>
+                <select
+                    class="form-select {% if errors.get('status') %}is-invalid{% endif %}"
+                    id="status"
+                    name="status"
+                    required
+                >
+                    {% for code, info in PRODUCT_STATUSES.items() %}
+                    <option value="{{ code }}" {% if product.status == code %}selected{% endif %}>{{ info.label }} ({{ code }})</option>
+                    {% endfor %}
+                </select>
+                {% if errors.get('status') %}<span class="field-error">{{ errors.status }}</span>{% endif %}
+            </div>
+
+            <div class="form-field">
+                <label class="form-label" for="harvest_date">수확(예정) 일자</label>
+                <input
+                    type="date"
+                    class="form-control {% if errors.get('harvest_date') %}is-invalid{% endif %}"
+                    id="harvest_date"
+                    name="harvest_date"
+                    value="{{ product.harvest_date or '' }}"
+                >
+                {% if errors.get('harvest_date') %}<span class="field-error">{{ errors.harvest_date }}</span>{% endif %}
+            </div>
+
+            <div class="form-field full">
+                <label class="form-label" for="description">상품 상세 설명</label>
+                <textarea
+                    class="form-control"
+                    id="description"
+                    name="description"
+                    placeholder="상품의 특징과 보관 방법 등을 입력해 주세요."
+                >{{ product.description or '' }}</textarea>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">{{ '변경 내용 저장' if mode == 'edit' else '상품 등록하기' }}</button>
+            <a class="btn" href="{{ url_for('products_detail', product_id=product_id) if mode == 'edit' else url_for('products_list') }}">취소</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

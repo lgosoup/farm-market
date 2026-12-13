@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}상품 삭제 확인 - 농산물 직거래 관리{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">상품 삭제 확인</h1>
+        <p class="page-subtitle">삭제 전 연결된 주문 내역을 확인합니다.</p>
+    </div>
+</div>
+
+<div class="card confirm-card">
+    <h2 class="confirm-title">선택한 상품 '{{ product.product_name }}'을(를) 삭제하시겠습니까?</h2>
+    <p class="text-muted">
+        상품 번호 #{{ product.product_id }} · 농가 {{ product.farm_name }} · {{ product.price | won }} ({{ product.unit }})
+    </p>
+
+    {% if block_reason %}
+    <div class="alert alert-danger" style="margin: 16px 0;">
+        <div>
+            <strong>삭제할 수 없습니다</strong>
+            <div style="margin-top: 4px;">{{ block_reason }}</div>
+        </div>
+    </div>
+    <div class="form-actions">
+        <a class="btn btn-primary" href="{{ url_for('products_edit', product_id=product.product_id) }}">판매 상태 수정하기</a>
+        <a class="btn" href="{{ url_for('products_detail', product_id=product.product_id) }}">상품 상세로</a>
+        <a class="btn" href="{{ url_for('products_list') }}">목록으로</a>
+    </div>
+    {% else %}
+    <div class="alert alert-warning" style="margin: 16px 0;">
+        이 상품에 연결된 주문 내역이 없으므로 삭제할 수 있습니다. 삭제 후에는 복구할 수 없습니다.
+    </div>
+    <form method="post" class="form-actions">
+        <button type="submit" class="btn btn-danger">삭제하기</button>
+        <a class="btn" href="{{ url_for('products_detail', product_id=product.product_id) }}">취소</a>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}농가 관리 - 농산물 직거래 관리{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">농가 관리</h1>
+        <p class="page-subtitle">등록된 농가 조회·검색·등록·수정·삭제 (행을 누르면 상세 및 등록 상품 표시)</p>
+    </div>
+    <div class="header-actions">
+        <a class="btn btn-primary" href="{{ url_for('farms_new') }}">+ 새 농가 등록</a>
+    </div>
+</div>
+
+<!-- 통계 카드 -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <span class="stat-label">전체 농가</span>
+        <span class="stat-value">{{ stats.total | comma }}건</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">친환경/GAP 인증</span>
+        <span class="stat-value" style="color: #166534;">{{ stats.certified_cnt | comma }}건</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">일반 농가</span>
+        <span class="stat-value" style="color: #475569;">{{ stats.normal_cnt | comma }}건</span>
+    </div>
+</div>
+
+<!-- 검색 및 조건 필터 -->
+<div class="card">
+    <form class="filter-form" method="get" action="{{ url_for('farms_list') }}">
+        <input type="hidden" name="per_page" value="{{ filters.per_page }}">
+        <div class="filter-row">
+            <div class="filter-group compact">
+                <label class="filter-label" for="search_by">검색 기준</label>
+                <select class="form-select" id="search_by" name="search_by">
+                    <option value="all" {% if filters.search_by == 'all' %}selected{% endif %}>전체</option>
+                    <option value="farm_name" {% if filters.search_by == 'farm_name' %}selected{% endif %}>농가명</option>
+                    <option value="owner_name" {% if filters.search_by == 'owner_name' %}selected{% endif %}>대표자명</option>
+                    <option value="phone" {% if filters.search_by == 'phone' %}selected{% endif %}>연락처</option>
+                    <option value="address" {% if filters.search_by == 'address' %}selected{% endif %}>주소</option>
+                    <option value="business_no" {% if filters.search_by == 'business_no' %}selected{% endif %}>사업자번호</option>
+                </select>
+            </div>
+            <div class="filter-group wide">
+                <label class="filter-label" for="keyword">검색 키워드</label>
+                <input
+                    type="text"
+                    class="form-control"
+                    id="keyword"
+                    name="keyword"
+                    value="{{ filters.keyword }}"
+                    placeholder="농가명, 대표자명, 연락처 등 입력"
+                >
+            </div>
+            <div class="filter-group">
+                <label class="filter-label" for="region">소재 지역</label>
+                <select class="form-select" id="region" name="region">
+                    <option value="">전체 지역</option>
+                    {% for r in regions %}
+                    <option value="{{ r }}" {% if filters.region == r %}selected{% endif %}>{{ r }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group compact">
+                <label class="filter-label" for="is_certified">인증 여부</label>
+                <select class="form-select" id="is_certified" name="is_certified">
+                    <option value="" {% if filters.is_certified == '' %}selected{% endif %}>전체</option>
+                    <option value="1" {% if filters.is_certified == '1' %}selected{% endif %}>인증</option>
+                    <option value="0" {% if filters.is_certified == '0' %}selected{% endif %}>일반</option>
+                </select>
+            </div>
+            <div style="display: flex; gap: 6px;">
+                <button type="submit" class="btn btn-primary">검색</button>
+                <a href="{{ url_for('farms_list') }}" class="btn">초기화</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="list-toolbar">
+        <div class="result-count">검색 결과 <strong>총 {{ pg.total_count | comma }}건</strong></div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <label class="filter-label" for="per_page_select">페이지당 개수</label>
+            <select class="form-select" id="per_page_select" data-per-page-select style="width: auto;">
+                {% for n in pg.allowed_per_page %}
+                <option value="{{ n }}" {% if filters.per_page == n %}selected{% endif %}>{{ n }}개</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>번호</th>
+                    <th>농가명</th>
+                    <th>대표자</th>
+                    <th>연락처</th>
+                    <th>지역 / 상세 주소</th>
+                    <th>사업자/경영체 번호</th>
+                    <th class="text-right">등록 상품</th>
+                    <th>인증 상태</th>
+                    <th>관리</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for farm in farms %}
+                {% set cert = FARM_CERT_STATUSES.get(farm.is_certified, {'label': '일반', 'badge': 'badge-muted'}) %}
+                <tr class="clickable-row" data-href="{{ url_for('farms_detail', farm_id=farm.farm_id) }}">
+                    <td class="nowrap">#{{ farm.farm_id }}</td>
+                    <td><strong>{{ farm.farm_name }}</strong></td>
+                    <td class="nowrap">{{ farm.owner_name }}</td>
+                    <td class="nowrap">{{ farm.phone }}</td>
+                    <td>{{ farm.region }} {{ farm.address }}</td>
+                    <td class="nowrap text-muted">{{ farm.business_no }}</td>
+                    <td class="text-right nowrap">{{ farm.product_count | comma }}개</td>
+                    <td><span class="badge {{ cert.badge }}">{{ cert.label }}</span></td>
+                    <td data-no-row-nav>
+                        <div class="row-actions">
+                            <a class="btn btn-sm" href="{{ url_for('farms_edit', farm_id=farm.farm_id) }}">수정</a>
+                            <a class="btn btn-sm btn-outline-danger" href="{{ url_for('farms_delete', farm_id=farm.farm_id) }}">삭제</a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="empty-state">조건에 일치하는 농가가 없습니다.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% include "_pagination.html" %}
+</div>
+{% endblock %}
