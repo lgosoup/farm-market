@@ -70,6 +70,7 @@ def get_connection() -> pymysql.connections.Connection:
         database=cfg["database"],
         charset="utf8mb4",
         ssl={"ca": certifi.where()},
+        init_command="SET time_zone = '+09:00'",  # 등록일시·주문일시를 한국 시간(KST)으로 기록
         cursorclass=DictCursor,
         autocommit=False,
         connect_timeout=10,
