@@ -88,6 +88,13 @@ TiDB Cloud(`farm_market` 데이터베이스)와 Python Flask + PyMySQL을 기반
      ```
    - 브라우저에서 `http://127.0.0.1:5000` 접속
 
+3. **통합 기능 테스트** (앱이 실행 중일 때)
+   ```bash
+   python tests/test_live_app.py                                          # 로컬 (http://127.0.0.1:5000)
+   BASE_URL=https://farm-market-gezt.onrender.com python tests/test_live_app.py   # 배포 사이트
+   ```
+   테스트 데이터는 끝나면 자동으로 삭제되어 샘플 건수(12/15/12/16)로 돌아갑니다.
+
 ---
 
 ## Render Cloud 배포 방법
