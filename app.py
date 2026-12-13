@@ -136,7 +136,9 @@ def _build_like_clause(
     """키워드 및 검색 기준 드롭다운에 따라 안전한 LIKE 조건절을 생성한다."""
     if not keyword:
         return "", []
-    like_val = f"%{keyword}%"
+    # %, _ 를 일반 글자로 검색되도록 LIKE 와일드카드 이스케이프
+    escaped = keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    like_val = f"%{escaped}%"
     if search_by in column_map:
         col = column_map[search_by]
         return f"{col} LIKE %s", [like_val]
@@ -1505,6 +1507,20 @@ def orders_edit(order_id: int):
                 new_qty = int(cleaned["order_qty"])
                 old_status = existing["order_status"]
                 new_status = cleaned["order_status"]
+
+                # 주문 상태는 정해진 흐름으로만 변경 (배송완료·주문취소는 최종 상태)
+                allowed_next = {
+                    "ORDERED": {"PREPARING", "SHIPPING", "DELIVERED", "CANCELLED"},
+                    "PREPARING": {"SHIPPING", "DELIVERED", "CANCELLED"},
+                    "SHIPPING": {"DELIVERED"},
+                    "DELIVERED": set(),
+                    "CANCELLED": set(),
+                }
+                if new_status != old_status and new_status not in allowed_next.get(old_status, set()):
+                    errors["order_status"] = (
+                        f"'{ORDER_STATUSES.get(old_status, {}).get('label', old_status)}' 상태에서 "
+                        f"'{ORDER_STATUSES.get(new_status, {}).get('label', new_status)}' 상태로 변경할 수 없습니다."
+                    )
 
                 old_effective = 0 if old_status == "CANCELLED" else old_qty
                 new_effective = 0 if new_status == "CANCELLED" else new_qty

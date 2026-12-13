@@ -9,6 +9,31 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    // 등록·수정·삭제 폼: 제출 후 버튼을 잠가 두 번 눌러도 한 번만 처리
+    document.querySelectorAll('form[method="post"], form[method="POST"]').forEach((form) => {
+        form.addEventListener("submit", (event) => {
+            if (form.dataset.submitting === "1") {
+                event.preventDefault();
+                return;
+            }
+            form.dataset.submitting = "1";
+            form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((btn) => {
+                btn.disabled = true;
+                btn.classList.add("is-submitting");
+            });
+        });
+    });
+    // 뒤로 가기로 돌아온 페이지는 다시 제출할 수 있게 복구
+    window.addEventListener("pageshow", () => {
+        document.querySelectorAll("form[data-submitting]").forEach((form) => {
+            delete form.dataset.submitting;
+            form.querySelectorAll("button[disabled].is-submitting, input[disabled].is-submitting").forEach((btn) => {
+                btn.disabled = false;
+                btn.classList.remove("is-submitting");
+            });
+        });
+    });
+
     // 테이블 행 클릭 시 상세 페이지 이동 (버튼/링크 클릭은 제외)
     document.querySelectorAll("tr.clickable-row[data-href]").forEach((row) => {
         row.addEventListener("click", (event) => {
